@@ -1,0 +1,85 @@
+{
+  "type": "mythicbotany:abandoned_apothecaries",
+  "config": {
+    "petals": [
+      "botania:white_mystical_petal",
+      "botania:orange_mystical_petal",
+      "botania:magenta_mystical_petal",
+      "botania:light_blue_mystical_petal",
+      "botania:yellow_mystical_petal",
+      "botania:lime_mystical_petal",
+      "botania:pink_mystical_petal",
+      "botania:gray_mystical_petal",
+      "botania:light_gray_mystical_petal",
+      "botania:cyan_mystical_petal",
+      "botania:purple_mystical_petal",
+      "botania:blue_mystical_petal",
+      "botania:brown_mystical_petal",
+      "botania:green_mystical_petal",
+      "botania:red_mystical_petal",
+      "botania:black_mystical_petal"
+    ],
+    "states": [
+      {
+        "Name": "botania:petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      },
+      {
+        "Name": "botania:fuchsite_petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      },
+      {
+        "Name": "botania:talc_petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      },
+      {
+        "Name": "botania:gneiss_petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      },
+      {
+        "Name": "botania:mycelite_petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      },
+      {
+        "Name": "botania:cataclasite_petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      },
+      {
+        "Name": "botania:solite_petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      },
+      {
+        "Name": "botania:lunite_petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      },
+      {
+        "Name": "botania:rosy_talc_petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      },
+      {
+        "Name": "botania:mossy_petal_apothecary",
+        "Properties": {
+          "fluid": "empty"
+        }
+      }
+    ]
+  }
+}

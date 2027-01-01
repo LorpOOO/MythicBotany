@@ -1,0 +1,474 @@
+package mythicbotany.rune;
+
+import com.google.common.collect.ImmutableMap;
+import com.mojang.datafixers.util.Either;
+import mythicbotany.register.ModBlocks;
+import mythicbotany.register.ModItems;
+import mythicbotany.register.ModRecipes;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.apache.commons.lang3.tuple.MutableTriple;
+import org.apache.commons.lang3.tuple.Pair;
+import org.moddingx.libx.base.tile.TickingBlock;
+import org.moddingx.libx.util.Misc;
+import org.moddingx.libx.util.data.NbtX;
+import org.violetmoon.botania.api.mana.ManaItemHandler;
+import org.violetmoon.botania.client.fx.SparkleParticleData;
+import org.violetmoon.botania.client.fx.WispParticleData;
+import org.violetmoon.botania.common.item.BotaniaItems;
+
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.*;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
+public class TileCentralRuneHolder extends TileRuneHolder implements TickingBlock {
+
+    private static final Map<Item, Integer> RUNE_COLORS = ImmutableMap.<Item, Integer>builder()
+            .put(BotaniaItems.RUNE_OF_AIR, 0x68B0EA)
+            .put(BotaniaItems.RUNE_OF_SPRING, 0xFF919F)
+            .put(BotaniaItems.RUNE_OF_SUMMER, 0x00DDED)
+            .put(BotaniaItems.RUNE_OF_AUTUMN, 0xE5C200)
+            .put(BotaniaItems.RUNE_OF_WINTER, 0xE0DBD5)
+            .put(BotaniaItems.RUNE_OF_LUST, 0xF346D1)
+            .put(BotaniaItems.RUNE_OF_GLUTTONY, 0x6E6E6E)
+            .put(BotaniaItems.RUNE_OF_GREED, 0x009431)
+            .put(BotaniaItems.RUNE_OF_SLOTH, 0xBB9661)
+            .put(BotaniaItems.RUNE_OF_WRATH, 0xFF2424)
+            .put(BotaniaItems.RUNE_OF_ENVY, 0xC858E6)
+            .put(BotaniaItems.RUNE_OF_PRIDE, 0x2C3237)
+            .put(ModItems.asgardRune, 0xE1C500)
+            .put(ModItems.vanaheimRune, 0x5FC748)
+            .put(ModItems.alfheimRune, 0xFF76F7)
+            .put(ModItems.midgardRune, 0x19B13B)
+            .put(ModItems.joetunheimRune, 0xB16719)
+            .put(ModItems.muspelheimRune, 0xBF0000)
+            .put(ModItems.niflheimRune, 0x00B1BF)
+            .put(ModItems.nidavellirRune, 0x6F6F6F)
+            .put(ModItems.helheimRune, 0x780000)
+            .build();
+
+    @Nullable
+    private RuneRitualRecipe recipe;
+    @Nullable
+    private ResourceLocation recipeId;
+    private int progress;
+    private int transformId;
+    private List<ItemStack> consumedStacks = new ArrayList<>();
+    private CompoundTag specialNbt = new CompoundTag();
+
+    public TileCentralRuneHolder(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    @Override
+    public void tick() {
+        if (this.level == null) {
+            return;
+        }
+        if (this.recipeId != null && this.recipe == null) {
+            RecipeHolder<?> foundHolder = this.level.getRecipeManager().byKey(this.recipeId).orElse(null);
+            if (foundHolder != null && foundHolder.value() instanceof RuneRitualRecipe foundRecipe) {
+                this.recipe = foundRecipe;
+                this.recipeId = foundHolder.id();
+                this.setChanged();
+                this.setDispatchable();
+            } else {
+                this.recipeId = null;
+            }
+        }
+        if (!this.level.isClientSide) {
+            if (this.recipe != null) {
+                if (!this.recipeValid(this.recipe, this.transformId)) {
+                    this.cancelRecipe();
+                } else {
+                    if (this.progress == 0) {
+                        this.setDispatchable();
+                    }
+                    this.progress += 1;
+                    if (this.progress >= this.recipe.getTicks()) {
+                        this.getInventory().setStackInSlot(0, ItemStack.EMPTY);
+                        for (ItemStack result : this.recipe.getOutputs()) {
+                            ItemEntity ie = new ItemEntity(this.level, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 0.5, this.worldPosition.getZ() + 0.5, result.copy());
+                            ie.setPickUpDelay(40);
+                            ie.setGlowingTag(true);
+                            this.level.addFreshEntity(ie);
+                        }
+
+                        for (RuneRitualRecipe.RunePosition rune : this.recipe.getRunes()) {
+                            BlockPos runePos = this.worldPosition.offset(rune.getX(this.transformId), 0, rune.getZ(this.transformId));
+                            BlockState state = Objects.requireNonNull(this.level).getBlockState(runePos);
+                            if (state.getBlock() == ModBlocks.runeHolder) {
+                                TileRuneHolder tile = ModBlocks.runeHolder.getBlockEntity(this.level, runePos);
+                                tile.setTarget(null, 0, true);
+                                ItemStack runeStack = tile.getInventory().getStackInSlot(0);
+                                tile.getInventory().setStackInSlot(0, ItemStack.EMPTY);
+                                if (!rune.isConsumed() && !runeStack.isEmpty()) {
+                                    ItemEntity ie = new ItemEntity(this.level, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 0.5, this.worldPosition.getZ() + 0.5, runeStack);
+                                    this.level.addFreshEntity(ie);
+                                }
+                            }
+                        }
+                        RuneRitualRecipe recipeCopy = this.recipe;
+                        this.recipe = null;
+                        this.recipeId = null;
+                        this.progress = 0;
+                        this.transformId = 0;
+                        List<ItemStack> consumedStacksCops = this.consumedStacks;
+                        this.consumedStacks = new ArrayList<>();
+                        this.specialNbt = new CompoundTag();
+
+                        if (recipeCopy.getSpecialOutput() != null) {
+                            recipeCopy.getSpecialOutput().apply(this.level, this.worldPosition, consumedStacksCops);
+                        }
+                        this.setDispatchable();
+                    } else {
+                        this.updabePatterns(this.recipe, this.transformId, this.progress / (double) this.recipe.getTicks(), false);
+                    }
+                }
+                this.setChanged();
+            } else {
+                if (this.recipeId != null || this.progress != 0 || this.transformId != 0 || !this.consumedStacks.isEmpty() || !this.specialNbt.isEmpty()) {
+                    this.recipeId = null;
+                    this.progress = 0;
+                    this.transformId = 0;
+                    if (!this.consumedStacks.isEmpty()) {
+                        this.consumedStacks = new ArrayList<>();
+                    }
+                    if (!this.specialNbt.isEmpty()) {
+                        this.specialNbt = new CompoundTag();
+                    }
+                    this.setChanged();
+                    this.setDispatchable();
+                }
+            }
+        } else {
+            if (this.recipe != null) {
+                if (this.progress < this.recipe.getTicks() && this.progress > 0) {
+                    this.progress += 1;
+                    double progressScaled = this.progress / (double) this.recipe.getTicks();
+                    this.updabePatterns(this.recipe, this.transformId, progressScaled, false);
+                    if (this.progress == this.recipe.getTicks() - 1) {
+                        this.level.addParticle(ParticleTypes.FLASH, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 0.45, this.worldPosition.getZ() + 0.5, 0, 0, 0);
+                    } else if (this.progress < this.recipe.getTicks() - 2) {
+                        progressScaled = Math.max(0, (this.progress - 2) / (double) this.recipe.getTicks());
+                        for (RuneRitualRecipe.RunePosition rune : this.recipe.getRunes()) {
+                            BlockEntity runeHolderBE = this.level.getBlockEntity(this.worldPosition.offset(rune.getX(this.transformId), 0, rune.getZ(this.transformId)));
+                            if (runeHolderBE instanceof TileRuneHolder holder) {
+                                ItemStack stack = holder.getInventory().getStackInSlot(0);
+                                if (!stack.isEmpty()) {
+                                    double x = rune.getX(this.transformId) * (1 - progressScaled);
+                                    double y = Math.sin(progressScaled * Math.PI);
+                                    double z = rune.getZ(this.transformId) * (1 - progressScaled);
+                                    double xr = (this.level.random.nextDouble() * 0.6) - 0.3;
+                                    double yr = (this.level.random.nextDouble() * 0.6) - 0.3;
+                                    double zr = (this.level.random.nextDouble() * 0.6) - 0.3;
+                                    this.level.addParticle(this.getParticle(stack.getItem()), this.worldPosition.getX() + 0.5 + x + xr, this.worldPosition.getY() + 0.25 + y + yr, this.worldPosition.getZ() + 0.5 + z + zr, 0, 0, 0);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public void tryStartRitual(Player player) {
+        this.tryStartRitual(
+                player::sendSystemMessage,
+                mana -> ManaItemHandler.instance().requestManaExact(new ItemStack(Items.COBBLESTONE), player, mana, false),
+                mana -> ManaItemHandler.instance().requestManaExact(new ItemStack(Items.COBBLESTONE), player, mana, true)
+        );
+    }
+
+    public void tryStartRitual(Consumer<Component> messages, Function<Integer, Boolean> manaBest, Consumer<Integer> manaRequest) {
+        if (this.recipe != null) {
+            messages.accept(Component.translatable("message.mythicbotany.ritual_running").withStyle(ChatFormatting.GRAY));
+        } else {
+            Pair<RecipeHolder<RuneRitualRecipe>, Integer> recipe = this.findRecipe();
+            if (recipe == null) {
+                messages.accept(Component.translatable("message.mythicbotany.ritual_wrong_shape").withStyle(ChatFormatting.GRAY));
+            } else {
+                this.tryStart(recipe.getLeft(), recipe.getRight(), messages, manaBest, manaRequest);
+            }
+        }
+    }
+
+    @Nullable
+    private Pair<RecipeHolder<RuneRitualRecipe>, Integer> findRecipe() {
+        if (this.level == null) {
+            return null;
+        }
+        return this.level.getRecipeManager().getAllRecipesFor(ModRecipes.runeRitual).stream()
+                .flatMap(this::recipeMatches)
+                .findFirst().orElse(null);
+    }
+
+    private Stream<Pair<RecipeHolder<RuneRitualRecipe>, Integer>> recipeMatches(RecipeHolder<RuneRitualRecipe> holder) {
+        RuneRitualRecipe recipe = holder.value();
+        if (!recipe.getCenterRune().test(this.getInventory().getStackInSlot(0))) {
+            return Stream.empty();
+        }
+        int transformId = -1;
+        for (int i = 0; i < 8; i++) {
+            if (this.runePatternMatches(recipe, i)) {
+                transformId = i;
+                break;
+            }
+        }
+        if (transformId < 0) {
+            return Stream.empty();
+        }
+
+        return Stream.of(Pair.of(holder, transformId));
+    }
+
+    private void tryStart(RecipeHolder<RuneRitualRecipe> holder, int transform, Consumer<Component> messages, Function<Integer, Boolean> manaBest, Consumer<Integer> manaRequest) {
+        RuneRitualRecipe recipe = holder.value();
+        if (recipe.getMana() > 0) {
+            if (!manaBest.apply(recipe.getMana())) {
+                messages.accept(Component.translatable("message.mythicbotany.ritual_less_mana").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+        }
+        Vec3 center = new Vec3(this.worldPosition.getX() + 0.5, this.worldPosition.getY(), this.worldPosition.getZ() + 0.5);
+        AABB aabb = new AABB(center, center).inflate(2);
+        List<ItemEntity> inputs = Objects.requireNonNull(this.level).getEntities(EntityType.ITEM, aabb, e -> true);
+        List<MutableTriple<ItemEntity, ItemStack, Integer>> stacks = inputs.stream()
+                .map(e -> MutableTriple.of(e, e.getItem(), e.getItem().getCount()))
+                .filter(t -> !t.getMiddle().isEmpty()).toList();
+        List<ItemStack> consumedStacks = new ArrayList<>();
+        ingredientLoop:
+        for (Ingredient ingr : recipe.getInputs()) {
+            for (MutableTriple<ItemEntity, ItemStack, Integer> triple : stacks) {
+                if (triple.getRight() > 0 && ingr.test(triple.getMiddle())) {
+                    ItemStack copy = triple.getMiddle().copy();
+                    copy.setCount(1);
+                    consumedStacks.add(copy);
+                    triple.setRight(triple.getRight() - 1);
+                    continue ingredientLoop;
+                }
+            }
+            messages.accept(Component.translatable("message.mythicbotany.ritual_wrong_items").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+
+        if (recipe.getSpecialInput() != null) {
+            Either<MutableComponent, CompoundTag> result = recipe.getSpecialInput().apply(this.level, this.worldPosition, recipe);
+            Optional<MutableComponent> tc = result.left();
+            if (tc.isPresent()) {
+                messages.accept(tc.get().withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            result.ifRight(nbt -> this.specialNbt = nbt);
+        }
+
+        manaRequest.accept(recipe.getMana());
+        for (MutableTriple<ItemEntity, ItemStack, Integer> triple : stacks) {
+            ItemStack stack = triple.getMiddle();
+            stack.setCount(triple.getRight());
+            triple.getLeft().setItem(stack);
+        }
+
+        this.recipe = recipe;
+        this.recipeId = holder.id();
+        this.progress = 0;
+        this.transformId = transform;
+        this.consumedStacks = consumedStacks;
+
+        this.setChanged();
+        this.setDispatchable();
+    }
+
+    private boolean runePatternMatches(RuneRitualRecipe recipe, int idx) {
+        for (RuneRitualRecipe.RunePosition rune : recipe.getRunes()) {
+            BlockPos runePos = this.worldPosition.offset(rune.getX(idx), 0, rune.getZ(idx));
+            BlockState state = Objects.requireNonNull(this.level).getBlockState(runePos);
+            if (state.getBlock() != ModBlocks.runeHolder) {
+                return false;
+            }
+            TileRuneHolder tile = ModBlocks.runeHolder.getBlockEntity(this.level, runePos);
+            if (!rune.getRune().test(tile.getInventory().getStackInSlot(0))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void updabePatterns(RuneRitualRecipe recipe, int transformId, double progress, boolean sync) {
+        if (transformId < 0 || transformId >= 8) transformId = 0;
+        this.setTarget(this.worldPosition, 0, sync);
+        for (RuneRitualRecipe.RunePosition rune : recipe.getRunes()) {
+            BlockPos runePos = this.worldPosition.offset(rune.getX(transformId), 0, rune.getZ(transformId));
+            BlockState state = Objects.requireNonNull(this.level).getBlockState(runePos);
+            if (state.getBlock() == ModBlocks.runeHolder) {
+                TileRuneHolder tile = ModBlocks.runeHolder.getBlockEntity(this.level, runePos);
+                tile.setTarget(progress == 0 ? null : this.worldPosition, progress, sync);
+            }
+        }
+    }
+
+    public boolean isRunning() {
+        return this.recipe != null || this.recipeId != null;
+    }
+
+    public void cancelRecipe() {
+        if (this.level != null && !this.level.isClientSide) {
+            if (this.recipe == null && this.recipeId != null) {
+                RecipeHolder<?> foundHolder = this.level.getRecipeManager().byKey(this.recipeId).orElse(null);
+                if (foundHolder != null && foundHolder.value() instanceof RuneRitualRecipe foundRecipe) {
+                    this.recipe = foundRecipe;
+                }
+            }
+            if (this.recipe != null || !this.consumedStacks.isEmpty()) {
+                if (this.recipe != null) {
+                    this.updabePatterns(this.recipe, this.transformId, 0, true);
+                }
+                for (ItemStack stack : this.consumedStacks) {
+                    ItemEntity ie = new ItemEntity(this.level, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 0.5, this.worldPosition.getZ() + 0.5, stack);
+                    this.level.addFreshEntity(ie);
+                }
+                if (this.recipe != null && this.recipe.getSpecialInput() != null) {
+                    this.recipe.getSpecialInput().cancel(this.level, this.worldPosition, this.recipe, this.specialNbt);
+                }
+                this.recipe = null;
+                this.recipeId = null;
+                this.progress = 0;
+                this.transformId = 0;
+                this.consumedStacks = new ArrayList<>();
+                this.specialNbt = new CompoundTag();
+                this.setChanged();
+                this.setDispatchable();
+            }
+        }
+    }
+
+    private boolean recipeValid(RuneRitualRecipe recipe, int transformId) {
+        if (!recipe.getCenterRune().test(this.getInventory().getStackInSlot(0))) {
+            return false;
+        }
+        if (transformId < 0 || transformId >= 8) transformId = 0;
+        for (RuneRitualRecipe.RunePosition rune : recipe.getRunes()) {
+            BlockPos runePos = this.worldPosition.offset(rune.getX(transformId), 0, rune.getZ(transformId));
+            BlockState state = Objects.requireNonNull(this.level).getBlockState(runePos);
+            if (state.getBlock() != ModBlocks.runeHolder) {
+                return false;
+            }
+            TileRuneHolder tile = ModBlocks.runeHolder.getBlockEntity(this.level, runePos);
+            if (!rune.getRune().test(tile.getInventory().getStackInSlot(0))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    protected void loadAdditional(@Nonnull CompoundTag nbt, @Nonnull HolderLookup.Provider registries) {
+        super.loadAdditional(nbt, registries);
+        ResourceLocation id = NbtX.getResource(nbt, "recipe", Misc.MISSINGNO);
+        this.recipeId = Misc.MISSINGNO.equals(id) ? null : id;
+        this.recipe = null;
+        this.progress = nbt.getInt("progress");
+        this.transformId = nbt.getInt("transform");
+        if (nbt.contains("Consumed", Tag.TAG_LIST)) {
+            ListTag consumed = nbt.getList("Consumed", Tag.TAG_COMPOUND);
+            this.consumedStacks = new ArrayList<>();
+            for (int i = 0; i < consumed.size(); i++) {
+                ItemStack stack = ItemStack.parseOptional(registries, consumed.getCompound(i));
+                if (!stack.isEmpty()) {
+                    this.consumedStacks.add(stack);
+                }
+            }
+        } else {
+            this.consumedStacks = new ArrayList<>();
+        }
+        this.specialNbt = nbt.getCompound("SpecialInputData").copy();
+    }
+
+    @Override
+    protected void saveAdditional(@Nonnull CompoundTag nbt, @Nonnull HolderLookup.Provider registries) {
+        super.saveAdditional(nbt, registries);
+        NbtX.putResource(nbt, "recipe", this.recipeId == null ? Misc.MISSINGNO : this.recipeId);
+        nbt.putInt("progress", this.progress);
+        nbt.putInt("transform", this.transformId);
+        ListTag consumed = new ListTag();
+        for (ItemStack stack : this.consumedStacks) {
+            if (!stack.isEmpty()) {
+                consumed.add(stack.save(registries));
+            }
+        }
+        nbt.put("Consumed", consumed);
+        nbt.put("SpecialInputData", this.specialNbt.copy());
+    }
+
+    @Nonnull
+    @Override
+    public CompoundTag getUpdateTag(@Nonnull HolderLookup.Provider registries) {
+        CompoundTag nbt = super.getUpdateTag(registries);
+        if (this.level != null && !this.level.isClientSide) {
+            NbtX.putResource(nbt, "recipe", this.recipeId == null ? Misc.MISSINGNO : this.recipeId);
+            nbt.putInt("progress", this.progress);
+            nbt.putInt("transform", this.transformId);
+        }
+        return nbt;
+    }
+
+    @Override
+    public void handleUpdateTag(@Nonnull CompoundTag nbt, @Nonnull HolderLookup.Provider registries) {
+        super.handleUpdateTag(nbt, registries);
+        if (this.level != null && this.level.isClientSide) {
+            ResourceLocation id = NbtX.getResource(nbt, "recipe", Misc.MISSINGNO);
+            this.recipeId = Misc.MISSINGNO.equals(id) ? null : id;
+            this.recipe = null;
+            this.progress = nbt.getInt("progress");
+            this.transformId = nbt.getInt("transform");
+        }
+    }
+
+    private ParticleOptions getParticle(Item rune) {
+        if (rune == ModItems.fimbultyrTablet) {
+            return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.GOLD_BLOCK));
+        } else if (rune == BotaniaItems.RUNE_OF_MANA) {
+            return WispParticleData.wisp(0.2f, 0, 0, 1, 0.3f);
+        } else if (rune == BotaniaItems.RUNE_OF_FIRE) {
+            return ParticleTypes.FLAME;
+        } else if (rune == BotaniaItems.RUNE_OF_AIR) {
+            return ParticleTypes.CLOUD;
+        } else if (rune == BotaniaItems.RUNE_OF_EARTH) {
+            return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.DIRT));
+        } else if (rune == BotaniaItems.RUNE_OF_WATER) {
+            return ParticleTypes.DOLPHIN;
+        } else {
+            int color = RUNE_COLORS.getOrDefault(rune, 0xFFFFFF);
+            float r = ((color >> 16) & 0xFF) / 255f;
+            float g = ((color >> 8) & 0xFF) / 255f;
+            float b = (color & 0xFF) / 255f;
+            return SparkleParticleData.sparkle(2, r, g, b, 6);
+        }
+    }
+}

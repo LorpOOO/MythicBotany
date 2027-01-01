@@ -1,0 +1,22 @@
+{
+  "type": "mythicbotany:infuser",
+  "fromColor": 255,
+  "group": "infuser",
+  "ingredients": [
+    {
+      "tag": "c:ingots/manasteel"
+    },
+    {
+      "item": "botania:mana_pearl"
+    },
+    {
+      "tag": "c:gems/mana_diamond"
+    }
+  ],
+  "mana": 500000,
+  "output": {
+    "count": 1,
+    "id": "botania:terrasteel_ingot"
+  },
+  "toColor": 65280
+}

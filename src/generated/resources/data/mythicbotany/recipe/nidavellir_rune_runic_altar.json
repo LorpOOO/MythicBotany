@@ -1,0 +1,30 @@
+{
+  "type": "botania:runic_altar",
+  "catalysts": [
+    {
+      "item": "botania:rune_of_earth"
+    },
+    {
+      "item": "botania:rune_of_winter"
+    },
+    {
+      "item": "botania:rune_of_sloth"
+    }
+  ],
+  "ingredients": [
+    {
+      "tag": "c:ingots/copper"
+    },
+    {
+      "item": "minecraft:iron_block"
+    }
+  ],
+  "mana": 16000,
+  "output": {
+    "count": 1,
+    "id": "mythicbotany:nidavellir_rune"
+  },
+  "reagent": {
+    "item": "botania:livingrock"
+  }
+}

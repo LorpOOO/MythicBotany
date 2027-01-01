@@ -1,0 +1,30 @@
+{
+  "type": "botania:runic_altar",
+  "catalysts": [
+    {
+      "item": "botania:rune_of_air"
+    },
+    {
+      "item": "botania:rune_of_autumn"
+    },
+    {
+      "item": "botania:rune_of_pride"
+    }
+  ],
+  "ingredients": [
+    {
+      "tag": "c:ingots/netherite"
+    },
+    {
+      "item": "botania:rod_of_the_bifrost"
+    }
+  ],
+  "mana": 16000,
+  "output": {
+    "count": 1,
+    "id": "mythicbotany:asgard_rune"
+  },
+  "reagent": {
+    "item": "botania:livingrock"
+  }
+}

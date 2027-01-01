@@ -1,0 +1,126 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.78'
+}
+
+version = mod_version
+group = 'io.github.noeppi_noeppi.mods'
+
+base {
+    archivesName = 'MythicBotany'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+repositories {
+    // Our own Botania build, see README.md
+    mavenLocal {
+        content { includeGroup 'org.violetmoon.botania' }
+    }
+    mavenCentral()
+    maven { url = 'https://maven.moddingx.org/' }
+    maven { url = 'https://maven.blamejared.com/' }
+    maven { url = 'https://maven.theillusivec4.top/' }
+}
+
+dependencies {
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+
+    annotationProcessor "org.moddingx:LibX:${libx_version}"
+    implementation "org.moddingx:LibX:${libx_version}"
+    implementation "org.violetmoon.botania:botania-neoforge-${minecraft_version}:${botania_version}"
+    implementation "vazkii.patchouli:Patchouli:${patchouli_version}"
+    implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+
+    // Our ExtraBotany port, to play with both add-ons at once if it has been built. Every build gets its own copy,
+    // because replacing the jar while the game is running breaks everything it hasn't loaded yet.
+    def extraBotany = file("../ExtraBotany/NeoForge/build/libs/${extrabotany_jar}")
+    if (extraBotany.exists()) {
+        def extraBotanyCopy = layout.buildDirectory.dir("extrabotany/${extraBotany.lastModified()}")
+        def copyExtraBotany = tasks.register('copyExtraBotany', Copy) {
+            from(extraBotany)
+            into(extraBotanyCopy)
+        }
+        runtimeOnly files(extraBotanyCopy.map { it.file(extraBotany.name) }) { builtBy(copyExtraBotany) }
+    }
+}
+
+sourceSets.main {
+    // The original data generators have not been ported, their output is in src/generated/resources
+    java {
+        exclude 'mythicbotany/data/**'
+        exclude 'mythicbotany/alfheim/datagen/**'
+    }
+    resources {
+        srcDir 'src/generated/resources'
+        exclude '.cache/**'
+    }
+}
+
+neoForge {
+    version = neoforge_version
+    accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
+
+    mods {
+        mythicbotany {
+            sourceSet(sourceSets.main)
+        }
+    }
+
+    runs {
+        configureEach {
+            systemProperty('neoforge.enabledGameTestNamespaces', 'mythicbotany')
+            // Shares worlds, configs and mods with our Botania project if it's available
+            gameDirectory = file(pack_dir).directory ? file(pack_dir) : file('run/')
+        }
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument('--nogui')
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file('build/run-gametest/')
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += [
+            '-Xmaxerrs', '2000',
+            '-Amod.properties.mod_id=mythicbotany',
+            "-Amod.properties.mc_version=${minecraft_version}",
+            "-Amod.properties.mod_version=${mod_version}",
+            '-Amod.properties.java_version=21',
+            '-Amod.properties.release=true'
+    ]
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand version: project.version
+    }
+}
+
+jar {
+    from('LICENSE')
+    manifest {
+        attributes([
+                'Specification-Title'   : 'MythicBotany',
+                'Specification-Vendor'  : 'noeppi_noeppi',
+                'Specification-Version' : '1',
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.version,
+                'Implementation-Vendor' : 'noeppi_noeppi'
+        ])
+    }
+}

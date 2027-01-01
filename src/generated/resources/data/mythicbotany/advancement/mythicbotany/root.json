@@ -1,0 +1,36 @@
+{
+  "criteria": {
+    "inventory_changed": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:ingots/terrasteel"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "mythicbotany:textures/block/alfsteel_block.png",
+    "description": {
+      "translate": "advancements.mythicbotany.mythicbotany.root.description"
+    },
+    "frame": "task",
+    "hidden": false,
+    "icon": {
+      "id": "botania:wand_of_the_elven_forest"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "advancements.mythicbotany.mythicbotany.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "inventory_changed"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

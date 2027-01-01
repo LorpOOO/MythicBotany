@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "e": {
+      "tag": "c:ingots/elementium"
+    },
+    "g": {
+      "tag": "c:ingots/gold"
+    },
+    "l": {
+      "item": "botania:entropic_lens"
+    },
+    "t": {
+      "item": "mythicbotany:alfsteel_template"
+    }
+  },
+  "pattern": [
+    "gtg",
+    "ele",
+    "geg"
+  ],
+  "result": {
+    "count": 3,
+    "id": "mythicbotany:alfsteel_template"
+  },
+  "show_notification": true
+}

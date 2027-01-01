@@ -1,0 +1,47 @@
+{
+  "type": "botania:runic_altar",
+  "catalysts": [
+    {
+      "item": "botania:rune_of_air"
+    },
+    {
+      "item": "botania:rune_of_summer"
+    },
+    {
+      "item": "botania:rune_of_lust"
+    }
+  ],
+  "ingredients": [
+    {
+      "tag": "c:ingots/elementium"
+    },
+    [
+      {
+        "item": "minecraft:acacia_leaves"
+      },
+      {
+        "item": "minecraft:birch_leaves"
+      },
+      {
+        "item": "minecraft:dark_oak_leaves"
+      },
+      {
+        "item": "minecraft:jungle_leaves"
+      },
+      {
+        "item": "minecraft:oak_leaves"
+      },
+      {
+        "item": "minecraft:spruce_leaves"
+      }
+    ]
+  ],
+  "mana": 16000,
+  "output": {
+    "count": 1,
+    "id": "mythicbotany:alfheim_rune"
+  },
+  "reagent": {
+    "item": "botania:livingrock"
+  }
+}

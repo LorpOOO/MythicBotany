@@ -1,0 +1,30 @@
+{
+  "type": "botania:runic_altar",
+  "catalysts": [
+    {
+      "item": "botania:rune_of_earth"
+    },
+    {
+      "item": "botania:rune_of_autumn"
+    },
+    {
+      "item": "botania:rune_of_gluttony"
+    }
+  ],
+  "ingredients": [
+    {
+      "tag": "c:bricks/normal"
+    },
+    {
+      "item": "minecraft:blackstone"
+    }
+  ],
+  "mana": 16000,
+  "output": {
+    "count": 1,
+    "id": "mythicbotany:joetunheim_rune"
+  },
+  "reagent": {
+    "item": "botania:livingrock"
+  }
+}

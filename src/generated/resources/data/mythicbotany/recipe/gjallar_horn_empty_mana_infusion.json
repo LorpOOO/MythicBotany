@@ -1,0 +1,10 @@
+{
+  "type": "botania:mana_infusion",
+  "input": {
+    "item": "botania:horn_of_the_wild"
+  },
+  "mana": 20000,
+  "output": {
+    "id": "mythicbotany:gjallar_horn_empty"
+  }
+}

@@ -1,0 +1,69 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="APACHE-2.0"
+issueTrackerURL="https://github.com/LorpOOO/MythicBotany/issues"
+
+[[mods]]
+modId="mythicbotany"
+version="${version}"
+displayName="MythicBotany"
+displayURL="https://github.com/LorpOOO/MythicBotany"
+authors="noeppi_noeppi, Contributors: MelanX (Original); unofficial 1.21.1 NeoForge port based on the one by derrrene"
+description='''
+Dive deeper into the world of botania. (Unofficial 1.21.1 NeoForge port, not affiliated with the original authors)
+'''
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
+
+[[mixins]]
+config="mythicbotany.mixins.json"
+
+[[dependencies.mythicbotany]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1,1.21.2)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.mythicbotany]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.mythicbotany]]
+    modId="libx"
+    type="required"
+    versionRange="[1.21.1-6.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.mythicbotany]]
+    modId="botania"
+    type="required"
+    versionRange="[458-SNAPSHOT,459)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.mythicbotany]]
+    modId="patchouli"
+    type="required"
+    versionRange="[1.21.1,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.mythicbotany]]
+    modId="curios"
+    type="required"
+    versionRange="[9.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.mythicbotany]]
+    modId="jei"
+    type="optional"
+    versionRange="[19.0.0,)"
+    ordering="NONE"
+    side="CLIENT"

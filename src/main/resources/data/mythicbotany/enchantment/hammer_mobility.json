@@ -1,0 +1,20 @@
+{
+  "description": {
+    "translate": "enchantment.mythicbotany.hammer_mobility"
+  },
+  "supported_items": "#mythicbotany:enchantable/mjoellnir",
+  "weight": 5,
+  "max_level": 5,
+  "min_cost": {
+    "base": 1,
+    "per_level_above_first": 10
+  },
+  "max_cost": {
+    "base": 51,
+    "per_level_above_first": 10
+  },
+  "anvil_cost": 2,
+  "slots": [
+    "mainhand"
+  ]
+}
